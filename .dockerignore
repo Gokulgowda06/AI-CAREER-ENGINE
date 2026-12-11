@@ -1,0 +1,13 @@
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.env
+.env.*
+.streamlit/
+data/user_feedback.json
+data/uploaded_resumes.json
+.git/
+*.log
+*.tmp

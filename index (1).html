@@ -1,0 +1,891 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>"JOB Recommendation system"</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-dark: #090d16;
+      --bg-card: rgba(17, 24, 39, 0.72);
+      --bg-input: rgba(15, 23, 42, 0.85);
+      --border: rgba(255, 255, 255, 0.09);
+      --border-focus: #6366f1;
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+      --accent-1: #6366f1;
+      --accent-2: #06b6d4;
+      --accent-glow: rgba(99, 102, 241, 0.35);
+      --ok-bg: rgba(16, 185, 129, 0.14);
+      --ok-text: #34d399;
+      --ok-border: rgba(16, 185, 129, 0.3);
+      --rel-bg: rgba(56, 189, 248, 0.14);
+      --rel-text: #38bdf8;
+      --rel-border: rgba(56, 189, 248, 0.3);
+      --miss-bg: rgba(244, 63, 94, 0.12);
+      --miss-text: #fb7185;
+      --miss-border: rgba(244, 63, 94, 0.25);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Inter', -apple-system, sans-serif;
+      background-color: var(--bg-dark);
+      color: var(--text-main);
+      min-height: 100vh;
+      overflow-x: hidden;
+      line-height: 1.5;
+    }
+
+    /* Ambient Glowing Orbs */
+    .ambient-bg {
+      position: fixed;
+      inset: 0;
+      z-index: -1;
+      overflow: hidden;
+      background: radial-gradient(circle at 15% 15%, rgba(99, 102, 241, 0.15), transparent 40%),
+                  radial-gradient(circle at 85% 80%, rgba(6, 182, 212, 0.12), transparent 45%);
+    }
+    .grid-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: -1;
+      background-image: linear-gradient(rgba(255, 255, 255, 0.025) 1px, transparent 1px),
+                        linear-gradient(90deg, rgba(255, 255, 255, 0.025) 1px, transparent 1px);
+      background-size: 40px 40px;
+      mask-image: radial-gradient(ellipse at center, black 40%, transparent 85%);
+    }
+
+    /* Header */
+    header {
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 2.2rem 1.5rem 1.5rem;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 1rem;
+      border-bottom: 1px solid var(--border);
+    }
+    .brand h1 {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: clamp(1.6rem, 3vw, 2.2rem);
+      font-weight: 700;
+      background: linear-gradient(135deg, #fff 30%, #94a3b8 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      letter-spacing: -0.02em;
+    }
+    .brand p {
+      color: var(--text-muted);
+      font-size: 0.9rem;
+      margin-top: 0.25rem;
+    }
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.55rem;
+      padding: 0.5rem 1rem;
+      border-radius: 999px;
+      background: rgba(99, 102, 241, 0.12);
+      border: 1px solid rgba(99, 102, 241, 0.3);
+      font-size: 0.82rem;
+      font-weight: 500;
+      color: #c7d2fe;
+      backdrop-filter: blur(8px);
+    }
+    .pulse-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #10b981;
+      box-shadow: 0 0 8px #10b981;
+      animation: pulse 2s infinite;
+    }
+    @keyframes pulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.4; transform: scale(0.85); }
+    }
+
+    /* Main Split Layout */
+    main {
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 2rem 1.5rem 4rem;
+      display: grid;
+      grid-template-columns: 420px 1fr;
+      gap: 2rem;
+      align-items: start;
+    }
+    @media (max-width: 960px) {
+      main { grid-template-columns: 1fr; }
+    }
+
+    /* Glass Card */
+    .glass-panel {
+      background: var(--bg-card);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 1.75rem;
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.35);
+    }
+    .sticky-panel {
+      position: sticky;
+      top: 1.5rem;
+    }
+    @media (max-width: 960px) {
+      .sticky-panel { position: static; }
+    }
+
+    h2 {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 1.25rem;
+      margin-bottom: 1.25rem;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    /* Resume Dropzone */
+    .resume-drop {
+      position: relative;
+      border: 1.5px dashed rgba(99, 102, 241, 0.45);
+      background: rgba(99, 102, 241, 0.06);
+      border-radius: 14px;
+      padding: 1rem;
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      margin-bottom: 1.25rem;
+    }
+    .resume-drop:hover, .resume-drop.dragover {
+      border-color: var(--accent-2);
+      background: rgba(6, 182, 212, 0.12);
+    }
+    .resume-drop input[type="file"] {
+      position: absolute;
+      inset: 0;
+      opacity: 0;
+      cursor: pointer;
+      width: 100%;
+      height: 100%;
+    }
+    .resume-title {
+      font-size: 0.88rem;
+      font-weight: 600;
+      color: #e0e7ff;
+    }
+    .resume-sub {
+      font-size: 0.76rem;
+      color: var(--text-muted);
+      margin-top: 0.2rem;
+    }
+    .resume-badge {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+      background: rgba(16, 185, 129, 0.14);
+      border: 1px solid rgba(16, 185, 129, 0.35);
+      color: #6ee7b7;
+      padding: 0.55rem 0.8rem;
+      border-radius: 10px;
+      font-size: 0.82rem;
+      margin-bottom: 1.25rem;
+    }
+    .resume-badge button {
+      background: none;
+      border: none;
+      color: #6ee7b7;
+      font-size: 1.1rem;
+      cursor: pointer;
+      line-height: 1;
+    }
+
+    /* Form Controls */
+    .field { margin-bottom: 1.15rem; }
+    .field label {
+      display: block;
+      font-size: 0.8rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-muted);
+      margin-bottom: 0.45rem;
+    }
+    input, select, textarea {
+      width: 100%;
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      color: var(--text-main);
+      border-radius: 12px;
+      padding: 0.7rem 0.9rem;
+      font-family: inherit;
+      font-size: 0.92rem;
+      transition: all 0.2s ease;
+    }
+    input:focus, select:focus, textarea:focus {
+      outline: none;
+      border-color: var(--border-focus);
+      box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.2);
+    }
+
+    /* Interactive Skill Chip Input */
+    .chip-box {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.4rem;
+      padding: 0.5rem;
+      min-height: 46px;
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      cursor: text;
+      transition: all 0.2s ease;
+    }
+    .chip-box:focus-within {
+      border-color: var(--border-focus);
+      box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.2);
+    }
+    .skill-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      background: rgba(99, 102, 241, 0.2);
+      border: 1px solid rgba(99, 102, 241, 0.4);
+      color: #e0e7ff;
+      padding: 0.2rem 0.6rem;
+      border-radius: 8px;
+      font-size: 0.82rem;
+      font-weight: 500;
+      animation: popIn 0.18s ease-out;
+    }
+    .skill-chip button {
+      background: none;
+      border: none;
+      color: #a5b4fc;
+      cursor: pointer;
+      font-size: 1rem;
+      line-height: 1;
+      padding: 0;
+    }
+    .skill-chip button:hover { color: #fff; }
+    #chip-input {
+      border: none;
+      background: transparent;
+      padding: 0.2rem 0.3rem;
+      flex: 1;
+      min-width: 110px;
+      box-shadow: none !important;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.85rem;
+    }
+
+    /* Primary CTA Button */
+    .btn-primary {
+      width: 100%;
+      margin-top: 0.5rem;
+      padding: 0.85rem 1.2rem;
+      border: none;
+      border-radius: 12px;
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 1rem;
+      font-weight: 600;
+      color: #fff;
+      background: linear-gradient(135deg, var(--accent-1), var(--accent-2));
+      cursor: pointer;
+      box-shadow: 0 8px 24px var(--accent-glow);
+      transition: transform 0.15s ease, box-shadow 0.2s ease;
+    }
+    .btn-primary:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 12px 28px rgba(6, 182, 212, 0.4);
+    }
+    .btn-primary:active { transform: translateY(0); }
+
+    /* Quick Preset Pills */
+    .presets {
+      margin-top: 1.25rem;
+      padding-top: 1rem;
+      border-top: 1px solid var(--border);
+    }
+    .presets span {
+      display: block;
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      margin-bottom: 0.5rem;
+    }
+    .preset-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.45rem;
+    }
+    .ex {
+      text-decoration: none;
+      font-size: 0.8rem;
+      color: #cbd5e1;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid var(--border);
+      padding: 0.32rem 0.7rem;
+      border-radius: 999px;
+      transition: all 0.2s ease;
+    }
+    .ex:hover {
+      background: rgba(99, 102, 241, 0.2);
+      border-color: var(--accent-1);
+      color: #fff;
+    }
+
+    /* Results Area */
+    .results-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+      margin-bottom: 1.25rem;
+    }
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      font-size: 0.78rem;
+    }
+
+    /* Empty & Loading States */
+    .empty-state {
+      text-align: center;
+      padding: 4rem 2rem;
+      border: 1px dashed rgba(255, 255, 255, 0.15);
+      border-radius: 20px;
+      color: var(--text-muted);
+    }
+    .empty-icon {
+      font-size: 2.5rem;
+      margin-bottom: 0.75rem;
+      display: inline-block;
+      animation: float 3s ease-in-out infinite;
+    }
+    @keyframes float {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-6px); }
+    }
+
+    /* Job Cards */
+    .job-card {
+      background: var(--bg-card);
+      backdrop-filter: blur(12px);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 1.4rem 1.6rem;
+      margin-bottom: 1.1rem;
+      transition: transform 0.2s ease, border-color 0.2s ease;
+      animation: slideUp 0.35s ease backwards;
+    }
+    .job-card:hover {
+      transform: translateY(-3px);
+      border-color: rgba(99, 102, 241, 0.45);
+    }
+    @keyframes slideUp {
+      from { opacity: 0; transform: translateY(14px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes popIn {
+      from { opacity: 0; transform: scale(0.85); }
+      to { opacity: 1; transform: scale(1); }
+    }
+
+    .job-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 1rem;
+    }
+    .rank-badge {
+      display: inline-block;
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--accent-2);
+      margin-bottom: 0.2rem;
+    }
+    .job-top h3 {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 1.2rem;
+      color: #fff;
+    }
+    .meta {
+      font-size: 0.85rem;
+      color: var(--text-muted);
+      margin-top: 0.3rem;
+    }
+
+    /* Circular Match Ring */
+    .ring-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      flex-shrink: 0;
+    }
+    .ring {
+      position: relative;
+      width: 62px;
+      height: 62px;
+      display: grid;
+      place-items: center;
+    }
+    .ring svg {
+      transform: rotate(-90deg);
+      width: 62px;
+      height: 62px;
+    }
+    .ring circle {
+      fill: none;
+      stroke-width: 5;
+    }
+    .ring .track { stroke: rgba(255, 255, 255, 0.08); }
+    .ring .progress {
+      stroke: url(#grad);
+      stroke-linecap: round;
+      transition: stroke-dashoffset 0.8s ease;
+    }
+    .ring-val {
+      position: absolute;
+      font-family: 'Space Grotesk', sans-serif;
+      font-weight: 700;
+      font-size: 0.92rem;
+    }
+    .cos-label {
+      font-size: 0.72rem;
+      color: var(--text-muted);
+      margin-top: 0.2rem;
+    }
+
+    /* Skill Tags */
+    .tag-cloud {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.45rem;
+      margin: 1rem 0;
+    }
+    .tag {
+      font-size: 0.78rem;
+      font-weight: 500;
+      padding: 0.25rem 0.65rem;
+      border-radius: 999px;
+      border: 1px solid transparent;
+    }
+    .tag.ok { background: var(--ok-bg); color: var(--ok-text); border-color: var(--ok-border); }
+    .tag.rel { background: var(--rel-bg); color: var(--rel-text); border-color: var(--rel-border); }
+    .tag.miss { background: var(--miss-bg); color: var(--miss-text); border-color: var(--miss-border); }
+
+    /* Feedback Bar */
+    .fb {
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+      padding-top: 0.85rem;
+      border-top: 1px solid var(--border);
+    }
+    .fb button {
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+      padding: 0.38rem 0.8rem;
+      border-radius: 8px;
+      font-size: 0.8rem;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .fb button:hover {
+      background: rgba(255, 255, 255, 0.1);
+      color: #fff;
+    }
+    .err {
+      background: var(--miss-bg);
+      border: 1px solid var(--miss-border);
+      color: var(--miss-text);
+      padding: 1rem;
+      border-radius: 12px;
+    }
+  </style>
+</head>
+<body>
+  <!-- Hidden SVG Gradient for Score Rings -->
+  <svg width="0" height="0" style="position:absolute">
+    <defs>
+      <linearGradient id="grad" x1="0%" y1="0%" x2="100%" y2="100%">
+        <stop offset="0%" stop-color="#6366f1"/>
+        <stop offset="100%" stop-color="#06b6d4"/>
+      </linearGradient>
+    </defs>
+  </svg>
+
+  <div class="ambient-bg"></div>
+  <div class="grid-overlay"></div>
+
+  <header>
+    <div class="brand">
+      <h1>AI Career Engine</h1>
+      <p>Word2Vec semantic embeddings &middot; Cosine vector similarity &middot; Resume parser</p>
+    </div>
+    <div class="status-pill">
+      <span class="pulse-dot"></span>
+      <span>{{ n_jobs }} indexed roles &middot; {{ backend }} engine</span>
+    </div>
+  </header>
+
+  <main>
+    <!-- Left Sidebar: Profile & Resume Builder -->
+    <section class="glass-panel sticky-panel">
+      <h2>&#9889; Candidate Vector</h2>
+
+      <!-- Resume Upload Dropzone -->
+      <div class="resume-drop" id="drop-zone">
+        <input type="file" id="resume-file" accept=".pdf,.doc,.docx,.txt">
+        <div class="resume-title">&#128196; Drop Resume or Click to Upload</div>
+        <div class="resume-sub">Auto-extracts skills, experience &amp; summary (.pdf, .docx, .txt)</div>
+      </div>
+
+      <div class="resume-badge" id="resume-badge">
+        <span id="resume-status">&#10003; resume.pdf parsed</span>
+        <button type="button" id="clear-resume" title="Remove resume">&times;</button>
+      </div>
+
+      <form id="form">
+        <div class="field">
+          <label>Core Skills (press Enter or comma)</label>
+          <div class="chip-box" id="chip-box">
+            <input id="chip-input" placeholder="e.g. python, sql...">
+          </div>
+          <!-- Hidden inputs keep exact backend compatibility -->
+          <input type="hidden" name="skills" id="skills-hidden" required>
+          <input type="hidden" name="resume_text" id="resume-text-hidden">
+        </div>
+
+        <div class="field">
+          <label>Target Role (Optional)</label>
+          <input name="desired_role" id="desired-role" placeholder="e.g. Data Scientist">
+        </div>
+
+        <div class="field">
+          <label>Project &amp; Domain Summary (Optional)</label>
+          <textarea name="summary" id="summary-input" rows="3" placeholder="Briefly describe what you love building or upload a resume above..."></textarea>
+        </div>
+
+        <div class="grid-2">
+          <div class="field">
+            <label>Experience (Yrs)</label>
+            <input name="experience" id="exp-input" type="number" min="0" step="0.5" value="0">
+          </div>
+          <div class="field">
+            <label>Top Matches</label>
+            <input name="top_n" type="number" min="1" max="30" value="8">
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="field">
+            <label>Location</label>
+            <select name="location">
+              <option>Any</option>
+              {% for l in locations %}<option>{{ l }}</option>{% endfor %}
+            </select>
+          </div>
+          <div class="field">
+            <label>Job Type</label>
+            <select name="job_type">
+              <option>Any</option>
+              <option>Full-time</option>
+              <option>Internship</option>
+              <option>Contract</option>
+            </select>
+          </div>
+        </div>
+
+        <button type="submit" class="btn-primary">Compute Semantic Matches &rarr;</button>
+      </form>
+
+      <div class="presets">
+        <span>Quick-load persona presets:</span>
+        <div class="preset-list">
+          <a href="#" class="ex" data-s="figma, wireframing, user research, prototyping" data-r="UX Designer">&#127912; UX Designer</a>
+          <a href="#" class="ex" data-s="docker, kubernetes, aws, terraform, linux" data-r="DevOps Engineer">&#9729;&#65039; DevOps</a>
+          <a href="#" class="ex" data-s="ml, deep learning, python, pytorch" data-r="Machine Learning Engineer">&#129504; ML Engineer</a>
+        </div>
+      </div>
+    </section>
+
+    <!-- Right Stream: Ranked Recommendations -->
+    <section id="results">
+      <div class="empty-state">
+        <div class="empty-icon">&#128640;</div>
+        <h3>Ready to map your skill graph</h3>
+        <p style="max-width:440px; margin:0.5rem auto 0; font-size:0.9rem;">
+          Upload your resume, enter your core skills, or pick a preset persona on the left to discover roles ranked by Word2Vec semantic proximity.
+        </p>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const uid = (localStorage.uid = localStorage.uid || "u" + Math.random().toString(36).slice(2, 9));
+    const form = document.getElementById("form");
+    const box = document.getElementById("results");
+
+    // --- Interactive Skill Tag Manager ---
+    const chipBox = document.getElementById("chip-box");
+    const chipInput = document.getElementById("chip-input");
+    const hiddenSkills = document.getElementById("skills-hidden");
+    let skillList = [];
+
+    function renderChips() {
+      chipBox.querySelectorAll(".skill-chip").forEach(el => el.remove());
+      skillList.forEach((skill, idx) => {
+        const chip = document.createElement("span");
+        chip.className = "skill-chip";
+        chip.innerHTML = `${esc(skill)} <button type="button" aria-label="Remove">&times;</button>`;
+        chip.querySelector("button").onclick = () => {
+          skillList.splice(idx, 1);
+          renderChips();
+        };
+        chipBox.insertBefore(chip, chipInput);
+      });
+      hiddenSkills.value = skillList.join(", ");
+    }
+
+    function addSkillsFromText(raw) {
+      raw.split(",").map(s => s.trim()).filter(Boolean).forEach(s => {
+        if (!skillList.some(existing => existing.toLowerCase() === s.toLowerCase())) {
+          skillList.push(s);
+        }
+      });
+      renderChips();
+    }
+
+    chipBox.addEventListener("click", () => chipInput.focus());
+    chipInput.addEventListener("keydown", e => {
+      if (e.key === "Enter" || e.key === ",") {
+        e.preventDefault();
+        if (chipInput.value.trim()) {
+          addSkillsFromText(chipInput.value);
+          chipInput.value = "";
+        }
+      } else if (e.key === "Backspace" && !chipInput.value && skillList.length) {
+        skillList.pop();
+        renderChips();
+      }
+    });
+    chipInput.addEventListener("blur", () => {
+      if (chipInput.value.trim()) {
+        addSkillsFromText(chipInput.value);
+        chipInput.value = "";
+      }
+    });
+
+    // --- Resume Upload & Client/Server Extraction ---
+    const dropZone = document.getElementById("drop-zone");
+    const fileInput = document.getElementById("resume-file");
+    const resumeBadge = document.getElementById("resume-badge");
+    const resumeStatus = document.getElementById("resume-status");
+    const resumeTextHidden = document.getElementById("resume-text-hidden");
+    const summaryInput = document.getElementById("summary-input");
+    const expInput = document.getElementById("exp-input");
+    const desiredRoleInput = document.getElementById("desired-role");
+
+    const KNOWN_SKILLS = [
+      "python", "java", "javascript", "typescript", "c++", "c#", "go", "rust", "sql", "nosql",
+      "machine learning", "deep learning", "nlp", "word2vec", "pytorch", "tensorflow", "scikit-learn",
+      "pandas", "numpy", "data analysis", "data science", "tableau", "power bi", "excel",
+      "react", "angular", "vue", "node.js", "html", "css", "flask", "django", "fastapi",
+      "docker", "kubernetes", "aws", "azure", "gcp", "terraform", "linux", "ci/cd", "git",
+      "figma", "wireframing", "user research", "prototyping", "ui/ux"
+    ];
+
+    function extractFromPlainText(text) {
+      const lower = text.toLowerCase();
+      const found = KNOWN_SKILLS.filter(sk => {
+        const escaped = sk.replace(/[.*+?^${}()|[\]\]/g, "\$&");
+        return new RegExp(`(^|[^a-z0-9])${escaped}([^a-z0-9]|$)`, "i").test(lower);
+      });
+      if (found.length) addSkillsFromText(found.join(", "));
+
+      const expMatch = text.match(/(\d+(?:\.\d+)?)\+?\s*(?:years|yrs)\s*(?:of)?\s*(?:experience|exp)?/i);
+      if (expMatch && Number(expInput.value) === 0) {
+        expInput.value = expMatch[1];
+      }
+
+      if (!summaryInput.value.trim()) {
+        summaryInput.value = text.replace(/\s+/g, " ").trim().slice(0, 350);
+      }
+      resumeTextHidden.value = text.slice(0, 4000);
+    }
+
+    async function handleResumeFile(file) {
+      if (!file) return;
+      resumeStatus.textContent = `Parsing ${file.name}...`;
+      resumeBadge.style.display = "flex";
+
+      // 1. Try optional backend parser endpoint (/api/parse_resume) if implemented
+      try {
+        const fd = new FormData();
+        fd.append("resume", file);
+        const res = await fetch("/api/parse_resume", { method: "POST", body: fd });
+        if (res.ok) {
+          const data = await res.json();
+          if (data.skills) addSkillsFromText(Array.isArray(data.skills) ? data.skills.join(",") : data.skills);
+          if (data.desired_role && !desiredRoleInput.value) desiredRoleInput.value = data.desired_role;
+          if (data.experience !== undefined) expInput.value = data.experience;
+          if (data.summary) summaryInput.value = data.summary;
+          if (data.text) resumeTextHidden.value = data.text;
+          resumeStatus.textContent = `✓ ${file.name} parsed`;
+          return;
+        }
+      } catch (_) {
+        // Fallback to client-side extraction when backend route is absent
+      }
+
+      // 2. Client-side fallback for .txt or text-readable files
+      if (file.name.toLowerCase().endsWith(".txt") || file.type.startsWith("text/")) {
+        const text = await file.text();
+        extractFromPlainText(text);
+        resumeStatus.textContent = `✓ ${file.name} loaded (${skillList.length} skills matched)`;
+      } else {
+        // Store filename context in summary if binary PDF/DOCX without backend parser
+        if (!summaryInput.value.trim()) {
+          summaryInput.value = `Candidate resume attached: ${file.name.replace(/\.[^.]+$/, "")}`;
+        }
+        resumeStatus.textContent = `✓ ${file.name} attached (add/verify skills below)`;
+      }
+    }
+
+    ["dragenter", "dragover"].forEach(evt =>
+      dropZone.addEventListener(evt, e => { e.preventDefault(); dropZone.classList.add("dragover"); })
+    );
+    ["dragleave", "drop"].forEach(evt =>
+      dropZone.addEventListener(evt, e => { e.preventDefault(); dropZone.classList.remove("dragover"); })
+    );
+    dropZone.addEventListener("drop", e => {
+      const file = e.dataTransfer.files[0];
+      if (file) handleResumeFile(file);
+    });
+    fileInput.addEventListener("change", () => {
+      if (fileInput.files[0]) handleResumeFile(fileInput.files[0]);
+    });
+    document.getElementById("clear-resume").onclick = () => {
+      fileInput.value = "";
+      resumeTextHidden.value = "";
+      resumeBadge.style.display = "none";
+    };
+
+    // --- Preset Loaders ---
+    document.querySelectorAll(".ex").forEach(a => a.onclick = e => {
+      e.preventDefault();
+      skillList = [];
+      addSkillsFromText(a.dataset.s);
+      form.desired_role.value = a.dataset.r;
+      recommend();
+    });
+
+    const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+    const tags = (arr, cls) => arr.map(x => `<span class="tag ${cls}">${esc(x)}</span>`).join("");
+
+    // --- Recommendation Fetch & Render ---
+    async function recommend() {
+      if (chipInput.value.trim()) {
+        addSkillsFromText(chipInput.value);
+        chipInput.value = "";
+      }
+      if (!hiddenSkills.value.trim()) {
+        chipInput.focus();
+        return;
+      }
+
+      const body = Object.fromEntries(new FormData(form));
+      body.user_id = uid;
+      box.innerHTML = `<div class="empty-state"><div class="empty-icon">&#9881;&#65039;</div><h3>Embedding skill vectors&hellip;</h3></div>`;
+
+      const r = await fetch("/api/recommend", {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify(body)
+      });
+      const d = await r.json();
+      if (!r.ok) {
+        box.innerHTML = `<p class="err">${esc(d.error)}</p>`;
+        return;
+      }
+
+      const circumference = 2 * Math.PI * 26; // r = 26
+
+      box.innerHTML = `
+        <div class="results-header">
+          <h2 style="margin:0;">Top Semantic Matches (${d.results.length})</h2>
+          <div class="legend">
+            <span class="tag ok">&#10003; Exact Match</span>
+            <span class="tag rel">&#8776; Word2Vec Related</span>
+            <span class="tag miss">+ Skill Gap</span>
+          </div>
+        </div>
+      ` + d.results.map((j, i) => {
+        const pct = Math.round(j.score * 100);
+        const offset = circumference - (pct / 100) * circumference;
+        return `
+        <article class="job-card" style="animation-delay:${i * 0.06}s">
+          <div class="job-top">
+            <div>
+              <span class="rank-badge">Rank #${i + 1}</span>
+              <h3>${esc(j.title)}</h3>
+              <div class="meta">${esc(j.company)} &middot; ${esc(j.location)} &middot; ${esc(j.job_type)} &middot; ${esc(j.experience)} &middot; ${esc(j.education)}</div>
+            </div>
+            <div class="ring-wrap">
+              <div class="ring">
+                <svg viewBox="0 0 62 62">
+                  <circle class="track" cx="31" cy="31" r="26"></circle>
+                  <circle class="progress" cx="31" cy="31" r="26" stroke-dasharray="${circumference}" stroke-dashoffset="${offset}"></circle>
+                </svg>
+                <span class="ring-val">${pct}%</span>
+              </div>
+              <span class="cos-label">cos ${j.cosine}</span>
+            </div>
+          </div>
+          <div class="tag-cloud">
+            ${tags(j.matched, "ok")}
+            ${tags(j.related, "rel")}
+            ${tags(j.missing, "miss")}
+          </div>
+          <div class="fb">
+            <button data-j="${j.job_id}" data-l="like">&#128077; Relevant</button>
+            <button data-j="${j.job_id}" data-l="dislike">&#128078; Not relevant</button>
+          </div>
+        </article>`;
+      }).join("");
+    }
+
+    form.onsubmit = e => { e.preventDefault(); recommend(); };
+
+    box.onclick = async e => {
+      const b = e.target.closest("button[data-j]");
+      if (!b) return;
+      await fetch("/api/feedback", {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({user_id: uid, job_id: b.dataset.j, label: b.dataset.l})
+      });
+      b.parentElement.innerHTML = `<small style="color:var(--ok-text);">&#10003; Vector preference saved! Re-run <b>Compute Semantic Matches</b> to refine.</small>`;
+    };
+  </script>
+</body>
+</html>

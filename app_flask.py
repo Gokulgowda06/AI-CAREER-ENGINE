@@ -32,7 +32,18 @@ logging.basicConfig(
 )
 logger = logging.getLogger("ai_career_engine")
 
-app = Flask(__name__, template_folder=str(PROJECT_DIR / "templates"))
+STATIC_DIR = (
+    PROJECT_DIR / "public" / "static"
+    if (PROJECT_DIR / "public" / "static").is_dir()
+    else PROJECT_DIR / "static"
+)
+
+app = Flask(
+    __name__,
+    template_folder=str(PROJECT_DIR / "templates"),
+    static_folder=str(STATIC_DIR),
+    static_url_path="/static",
+)
 app.config["MAX_CONTENT_LENGTH"] = 5 * 1024 * 1024
 app.config["SEND_FILE_MAX_AGE_DEFAULT"] = 86400
 
@@ -217,7 +228,7 @@ def index():
 @app.route("/favicon.ico", methods=["GET"])
 def favicon():
     return send_from_directory(
-        str(PROJECT_DIR / "static" / "images"),
+        str(STATIC_DIR / "images"),
         "favicon.svg",
         mimetype="image/svg+xml",
     )

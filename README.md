@@ -35,9 +35,11 @@ Python 3.9 or newer is recommended.
 python -m venv .venv
 .venv\Scripts\Activate.ps1
 python -m pip install --upgrade pip
-pip install -r requirements.txt
+pip install -r requirements-local.txt
 Copy-Item .env.example .env
 ```
+
+For lightweight API/production installs without Streamlit or Word2Vec, use `pip install -r requirements.txt`.
 
 Start the Flask application (runs via Waitress WSGI when installed):
 
@@ -72,6 +74,15 @@ Run the sample evaluation after MongoDB is running and seeded:
 python evaluate.py
 ```
 
+## Deploy on Vercel
+
+This repository is pre-configured for Vercel Python serverless deployment:
+
+1. `api/index.py` exposes the Flask `app` instance, and `vercel.json` routes dynamic endpoints (`/`, `/health`, `/api/*`, `/browser-demo`, `/favicon.ico`) to `/api/index` while excluding `public/**`, `tests/**`, and `.venv/**` from the serverless bundle.
+2. Root `requirements.txt` contains only lightweight pure-Python runtime dependencies (`flask`, `waitress`, `pypdf`, `defusedxml`, `pymongo`, `python-dotenv`) so Vercel does not hit C-extension compilation errors (`gensim`) or function bundle size limits. When `numpy`, `pandas`, `scikit-learn`, and `gensim` are absent, `src/recommender.py` automatically runs its pure-Python sublinear TF-IDF cosine engine.
+3. Static assets (including all 300 3D frames) live under `public/static/` so Vercel's Edge CDN serves `/static/*` directly without inflating the Python function.
+4. Optional persistence: set `MONGODB_URI` (for example a MongoDB Atlas SRV connection string) in **Vercel Project Settings -> Environment Variables**. If unset on Vercel, the app skips local `localhost:27017` retries on cold start and falls back cleanly to bundled `data/jobs_seed.json` with ephemeral `/tmp` feedback/resume storage.
+
 ## Flask API
 
 - `GET /health` — checks the MongoDB connection and reports the number of loaded jobs.
@@ -85,21 +96,25 @@ python evaluate.py
 
 ```text
 .
+├── api/
+│   └── index.py                  # Vercel WSGI entrypoint exporting Flask app
 ├── app_flask.py                  # Flask app and JSON API
 ├── app_streamlit.py              # Streamlit recommendation and evaluation dashboard
 ├── evaluate.py                   # Sample recommendation evaluation
-├── index (1).html                # Browser UI for the Flask API
-├── requirements.txt
+├── requirements.txt              # Production / Vercel Flask runtime dependencies
+├── requirements-local.txt        # Full local dependencies (+ Streamlit, Word2Vec, pandas)
+├── vercel.json                   # Vercel routing, cache headers, and bundle exclusions
 ├── .env.example                  # Local MongoDB connection defaults
 ├── data/
 │   └── jobs_seed.json            # One-time seed for an empty MongoDB collection
 ├── model/
-│   └── word2vec_jobs.model       # Included trained model; can be regenerated
+│   └── word2vec_jobs.model       # Local Word2Vec model; regenerated if needed
+├── public/
+│   └── static/                   # CSS, JS, images, and 3D frame sequence served at /static/*
 ├── src/
-│   ├── mongo_store.py            # MongoDB jobs and feedback persistence
+│   ├── mongo_store.py            # MongoDB jobs/feedback store and pure-Python fallback
 │   ├── preprocessing.py          # Text cleaning and resume extraction
-│   └── recommender.py             # Model, similarity ranking, and evaluation metrics
-├── static/css/style.css
+│   └── recommender.py            # Word2Vec / sklearn TF-IDF / pure-Python TF-IDF ranking
 ├── templates/index.html
 └── wix_site/
     ├── index.html                # Browser demo served by Flask at /browser-demo
@@ -110,4 +125,4 @@ The repository ignores `.env`, virtual environments, Python caches, and local ac
 
 ## GitHub
 
-Repository: https://github.com/Gokulgowda06/AI-Job-Recommendation-System
+Repository: https://github.com/Gokulgowda06/AI-CAREER-ENGINE
